@@ -1,0 +1,4 @@
+LoopDir=QA_Captures\Loop_03
+AvgEditorPlayFPS=460.8
+ActiveTrafficCount=24
+ConsoleErrors=0

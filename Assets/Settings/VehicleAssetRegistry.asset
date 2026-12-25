@@ -1,0 +1,91 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e33c0a1b6724e8145958e57e89ca8f39, type: 3}
+  m_Name: VehicleAssetRegistry
+  m_EditorClassIdentifier: Assembly-CSharp::BharatDrive.Core.VehicleAssetRegistry
+  entries:
+  - id: ambulance
+    prefab: {fileID: 8598086065002496277, guid: f66691f54b6844c41878004314a6b41a, type: 3}
+    meshCount: 29
+    materialCount: 29
+  - id: auto
+    prefab: {fileID: 2279200965241012535, guid: ac5334ff1e62a6b43aefd659a560591e, type: 3}
+    meshCount: 20
+    materialCount: 20
+  - id: bus
+    prefab: {fileID: 4234615560733313696, guid: 16033eb7e71651848bd7fa35930ac987, type: 3}
+    meshCount: 24
+    materialCount: 24
+  - id: coach
+    prefab: {fileID: 4237274868755143586, guid: 9d4b009f45a80594cbcffd749ad15f84, type: 3}
+    meshCount: 25
+    materialCount: 25
+  - id: hatchback
+    prefab: {fileID: 4642434513923496846, guid: f95570494c6064d4d821c528a5db9148, type: 3}
+    meshCount: 26
+    materialCount: 26
+  - id: loader
+    prefab: {fileID: 5895881284469898127, guid: cd9af4d5ecf755d44a521bbda2801b06, type: 3}
+    meshCount: 18
+    materialCount: 18
+  - id: motorcycle
+    prefab: {fileID: 8037871726502945798, guid: 69a171f3ad078f543b337f747fa5ff15, type: 3}
+    meshCount: 15
+    materialCount: 15
+  - id: pedestrian
+    prefab: {fileID: 8375768331526386259, guid: f62cc268e51b0dc45a075078a2399b80, type: 3}
+    meshCount: 12
+    materialCount: 12
+  - id: pickup
+    prefab: {fileID: 541293524863052932, guid: fd573c864f47e6b429fba82f57a5dce3, type: 3}
+    meshCount: 26
+    materialCount: 26
+  - id: police
+    prefab: {fileID: 8925205795840268624, guid: 635952d3f8acb7244aa5837c2b30027f, type: 3}
+    meshCount: 16
+    materialCount: 16
+  - id: police_suv
+    prefab: {fileID: 1755771301732673270, guid: e129ad60987290d4ba95b05410cca8bb, type: 3}
+    meshCount: 29
+    materialCount: 29
+  - id: rickshaw
+    prefab: {fileID: 8165292640634298411, guid: fd9c399f91baf4c40b7680af255dbee3, type: 3}
+    meshCount: 18
+    materialCount: 18
+  - id: scooter
+    prefab: {fileID: 807245017568696043, guid: 6f19b3c6842d60b458ffae5f695419ad, type: 3}
+    meshCount: 14
+    materialCount: 14
+  - id: sedan
+    prefab: {fileID: 5790254339448615539, guid: 18c66e99bdae56b4280fe748376be5b9, type: 3}
+    meshCount: 26
+    materialCount: 26
+  - id: sports
+    prefab: {fileID: 811782291848888197, guid: effe101f4ac66d14ab7a317d07f433e9, type: 3}
+    meshCount: 26
+    materialCount: 26
+  - id: suv
+    prefab: {fileID: 995367063827395231, guid: 7bbebc4cd8fd04245894ec396620a8f7, type: 3}
+    meshCount: 29
+    materialCount: 29
+  - id: tractor
+    prefab: {fileID: 6070640676970535884, guid: 7ccbbac99ca2d704cbd19a6646a2ad33, type: 3}
+    meshCount: 22
+    materialCount: 22
+  - id: truck
+    prefab: {fileID: 3907261648547961264, guid: 629763b1c5815634dbf51e7decaa8afb, type: 3}
+    meshCount: 27
+    materialCount: 27
+  - id: vendor
+    prefab: {fileID: 4479389230020080005, guid: 73a818c7d82c7064caa80b910ff9ce76, type: 3}
+    meshCount: 14
+    materialCount: 14

@@ -1,0 +1,93 @@
+{
+  "schemaVersion": 2,
+  "repairFee": 500,
+  "maxUpgradeLevel": 3,
+  "upgradeCosts": [0, 4500, 9500, 16500],
+  "startingMoney": 22000,
+  "maxDistanceDeltaPerReportKm": 25,
+  "starterVehicles": ["hatchback", "scooter", "motorcycle", "auto"],
+  "customizationAllowlists": {
+    "finishes": ["gloss", "metallic", "matte"],
+    "windowTints": ["clear", "dark", "limo"],
+    "plateRegex": "^[A-Z0-9 -]{3,16}$",
+    "hexColorRegex": "^#[0-9a-fA-F]{6}$"
+  },
+  "vehicles": {
+    "hatchback": { "price": 0, "category": "car", "altColors": ["#d9483b", "#2b6cb0", "#f4f5f7", "#e9c46a", "#2a9d8f"] },
+    "sedan": { "price": 18000, "category": "car", "altColors": ["#e8ecf0", "#2c3e50", "#8c2d2d", "#4a6b82"] },
+    "sports": { "price": 65000, "category": "car", "altColors": ["#e11d48", "#f59e0b", "#0ea5e9", "#111827"] },
+    "suv": { "price": 28000, "category": "car", "altColors": ["#2b3648", "#f0f1f3", "#5b4032", "#1d3b2f"] },
+    "police_suv": { "price": 42000, "category": "emergency", "altColors": ["#f8fafc"] },
+    "pickup": { "price": 22000, "category": "heavy", "altColors": ["#d97706", "#f1f5f9", "#374151", "#15803d"] },
+    "motorcycle": { "price": 0, "category": "two_wheeler", "altColors": ["#b91c1c", "#1f2329", "#2d5a47", "#b56e28"] },
+    "scooter": { "price": 0, "category": "two_wheeler", "altColors": ["#9cc7e8", "#e6edf2", "#e8a598", "#a3c9a8"] },
+    "auto": { "price": 0, "category": "three_wheeler", "altColors": ["#1b8a4b"] },
+    "loader": { "price": 8500, "category": "three_wheeler", "altColors": ["#f1cb88", "#38bdf8", "#22c55e"] },
+    "rickshaw": { "price": 2500, "category": "three_wheeler", "altColors": ["#3b73b8", "#15803d", "#b91c1c"] },
+    "bus": { "price": 38000, "category": "heavy", "altColors": ["#c43527", "#d97706", "#1d4ed8"] },
+    "coach": { "price": 52000, "category": "heavy", "altColors": ["#1d4ed8", "#0f766e", "#9f1239"] },
+    "truck": { "price": 34000, "category": "heavy", "altColors": ["#eb9652", "#c2410c", "#15803d", "#1d4ed8"] },
+    "tractor": { "price": 16000, "category": "heavy", "altColors": ["#c92a2a", "#2b8a3e", "#1c7ed6"] },
+    "ambulance": { "price": 30000, "category": "emergency", "altColors": ["#f5f7f9"] }
+  },
+  "zones": ["pink_city", "mi_road", "residential", "highway", "industrial", "rural"],
+  "landmarks": [
+    "hawa_mahal",
+    "badi_chaupar",
+    "mi_plaza",
+    "petrol_pump",
+    "central_park",
+    "flyover",
+    "toll_plaza",
+    "city_garage",
+    "city_hospital",
+    "sitapura_hub",
+    "bagru_dhaba"
+  ],
+  "coins": {
+    "coin_1": 1200,
+    "coin_2": 1500,
+    "coin_3": 1000,
+    "coin_4": 1200,
+    "coin_5": 1500,
+    "coin_6": 1200,
+    "coin_7": 2500,
+    "coin_8": 1800,
+    "coin_9": 2000,
+    "coin_10": 2000,
+    "coin_11": 1800,
+    "coin_12": 2200
+  },
+  "missions": {
+    "m_taxi_pink": { "stepCount": 2, "rewardMoney": 3800, "rewardXp": 240, "maxBonus": 800, "minDurationMs": 3000 },
+    "m_food_chai": { "stepCount": 2, "rewardMoney": 3200, "rewardXp": 200, "maxBonus": 800, "minDurationMs": 3000 },
+    "m_parcel_loader": { "stepCount": 3, "rewardMoney": 5200, "rewardXp": 320, "maxBonus": 800, "minDurationMs": 4000 },
+    "m_bus_jctsl": { "stepCount": 3, "rewardMoney": 6000, "rewardXp": 380, "maxBonus": 800, "minDurationMs": 4000 },
+    "m_truck_cargo": { "stepCount": 4, "rewardMoney": 8500, "rewardXp": 480, "maxBonus": 800, "minDurationMs": 5000 },
+    "m_ambulance_108": { "stepCount": 2, "rewardMoney": 7200, "rewardXp": 420, "maxBonus": 800, "minDurationMs": 3000 },
+    "m_driving_school": { "stepCount": 4, "rewardMoney": 4200, "rewardXp": 280, "maxBonus": 800, "minDurationMs": 5000 }
+  },
+  "challenges": {
+    "parking": { "targetCount": 3, "maxScore": 750, "minDurationMs": 2000 },
+    "checkpoints": { "targetCount": 5, "maxScore": 1250, "minDurationMs": 3000 },
+    "route": { "targetCount": 5, "maxScore": 1250, "minDurationMs": 3000 },
+    "traffic_rules": { "targetCount": 4, "maxScore": 1000, "minDurationMs": 3000 }
+  },
+  "achievements": {
+    "first_drive": { "rewardMoney": 1000, "rewardXp": 150, "serverVerified": false },
+    "first_mission": { "rewardMoney": 2500, "rewardXp": 150, "serverVerified": true },
+    "explorer_3": { "rewardMoney": 2000, "rewardXp": 150, "serverVerified": true },
+    "explorer_all": { "rewardMoney": 6000, "rewardXp": 150, "serverVerified": true },
+    "landmark_3": { "rewardMoney": 2000, "rewardXp": 150, "serverVerified": true },
+    "landmark_all": { "rewardMoney": 5000, "rewardXp": 150, "serverVerified": true },
+    "speed_100": { "rewardMoney": 2000, "rewardXp": 150, "serverVerified": false },
+    "collector_3": { "rewardMoney": 1500, "rewardXp": 150, "serverVerified": true },
+    "collector_8": { "rewardMoney": 4000, "rewardXp": 150, "serverVerified": true },
+    "garage_buyer": { "rewardMoney": 4500, "rewardXp": 150, "serverVerified": true },
+    "upgraded": { "rewardMoney": 1500, "rewardXp": 150, "serverVerified": true },
+    "rain_driver": { "rewardMoney": 1200, "rewardXp": 150, "serverVerified": false }
+  },
+  "supportedLocales": ["en", "hi", "ar"],
+  "devLocales": ["en-XA"],
+  "defaultLocale": "en"
+}
