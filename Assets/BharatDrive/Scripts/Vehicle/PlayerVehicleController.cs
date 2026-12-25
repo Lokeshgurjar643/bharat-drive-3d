@@ -38,6 +38,14 @@ namespace BharatDrive.Vehicle
         public bool ManualTransmission { get; set; }
         public float SteerAngleDeg { get; private set; }
 
+        // Multi-touch virtual driving inputs (for mobile browsers & touchscreens)
+        public float TouchThrottle { get; set; }
+        public float TouchSteer { get; set; }
+        public bool TouchHandbrake { get; set; }
+
+        public void ToggleHeadlights() => HeadlightsOn = !HeadlightsOn;
+        public void ToggleSiren() { if (Spec != null && Spec.isEmergency) SirenActive = !SirenActive; }
+
         public Rigidbody Rb { get; private set; }
         private Transform _bodyMeshRoot;
         private float _fuelLiters;
@@ -101,19 +109,22 @@ namespace BharatDrive.Vehicle
 
         private void Update()
         {
-            var kb = Keyboard.current;
-            if (kb == null || (GameManager.Instance != null && GameManager.Instance.FlowState != GameFlowState.Playing))
+            if (GameManager.Instance != null && GameManager.Instance.FlowState != GameFlowState.Playing)
                 return;
 
-            if (kb.lKey.wasPressedThisFrame) HeadlightsOn = !HeadlightsOn;
-            if (kb.eKey.wasPressedThisFrame && Spec.isEmergency) SirenActive = !SirenActive;
-            if (kb.rKey.wasPressedThisFrame) ResetToSafeRoad();
-            if (kb.tKey.wasPressedThisFrame) ManualTransmission = !ManualTransmission;
-
-            if (ManualTransmission)
+            var kb = Keyboard.current;
+            if (kb != null)
             {
-                if (kb.upArrowKey.wasPressedThisFrame && CurrentGear < 6) CurrentGear++;
-                if (kb.downArrowKey.wasPressedThisFrame && CurrentGear > -1) CurrentGear--;
+                if (kb.lKey.wasPressedThisFrame) HeadlightsOn = !HeadlightsOn;
+                if (kb.eKey.wasPressedThisFrame && Spec.isEmergency) SirenActive = !SirenActive;
+                if (kb.rKey.wasPressedThisFrame) ResetToSafeRoad();
+                if (kb.tKey.wasPressedThisFrame) ManualTransmission = !ManualTransmission;
+
+                if (ManualTransmission)
+                {
+                    if (kb.upArrowKey.wasPressedThisFrame && CurrentGear < 6) CurrentGear++;
+                    if (kb.downArrowKey.wasPressedThisFrame && CurrentGear > -1) CurrentGear--;
+                }
             }
 
             UpdateLights();
@@ -125,9 +136,9 @@ namespace BharatDrive.Vehicle
                 return;
 
             var kb = Keyboard.current;
-            float throttle = 0f;
-            float steerInput = 0f;
-            bool handbrake = false;
+            float throttle = TouchThrottle;
+            float steerInput = TouchSteer;
+            bool handbrake = TouchHandbrake;
 
             if (kb != null)
             {
@@ -135,8 +146,10 @@ namespace BharatDrive.Vehicle
                 if (kb.sKey.isPressed || kb.downArrowKey.isPressed) throttle -= 1f;
                 if (kb.aKey.isPressed || kb.leftArrowKey.isPressed) steerInput -= 1f;
                 if (kb.dKey.isPressed || kb.rightArrowKey.isPressed) steerInput += 1f;
-                handbrake = kb.spaceKey.isPressed;
+                handbrake = handbrake || kb.spaceKey.isPressed;
             }
+            throttle = Mathf.Clamp(throttle, -1f, 1f);
+            steerInput = Mathf.Clamp(steerInput, -1f, 1f);
 
             float forwardSpeedMs = Vector3.Dot(Rb.linearVelocity, transform.forward);
             SpeedKmh = Mathf.Abs(forwardSpeedMs) * 3.6f;

@@ -57,7 +57,43 @@ namespace BharatDrive.Editor
             if (report.summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded)
             {
                 EditorApplication.Exit(1);
+                return;
             }
+            PatchWebGLForMobile(outDir);
+        }
+
+        private static void PatchWebGLForMobile(string outDir)
+        {
+            string cssPath = System.IO.Path.Combine(outDir, "TemplateData", "style.css");
+            if (System.IO.File.Exists(cssPath))
+            {
+                string css = System.IO.File.ReadAllText(cssPath);
+                if (!css.Contains("touch-action: none"))
+                {
+                    css += "\nhtml, body { width: 100%; height: 100%; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; overscroll-behavior: none; background: #14161a; }\n#unity-container.unity-desktop { position: fixed; inset: 0; width: 100%; height: 100%; left: 0; top: 0; transform: none; }\n#unity-fullscreen-container { width: 100%; height: 100%; }\n#unity-footer { display: none; }\n#unity-canvas { width: 100%; height: 100%; touch-action: none; user-select: none; -webkit-user-select: none; }\n";
+                    System.IO.File.WriteAllText(cssPath, css);
+                }
+            }
+
+            string htmlPath = System.IO.Path.Combine(outDir, "index.html");
+            if (System.IO.File.Exists(htmlPath))
+            {
+                string html = System.IO.File.ReadAllText(htmlPath);
+                html = html.Replace(
+                    "<meta http-equiv=\"Content-Type\" content=\"text/html; charset=utf-8\">",
+                    "<meta http-equiv=\"Content-Type\" content=\"text/html; charset=utf-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover\">");
+                html = html.Replace(
+                    "// config.devicePixelRatio = 1;",
+                    "config.devicePixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);");
+                html = html.Replace(
+                    "fullscreenContainer.style.width = \"1280px\";",
+                    "fullscreenContainer.style.width = \"100vw\";");
+                html = html.Replace(
+                    "fullscreenContainer.style.height = \"720px\";",
+                    "fullscreenContainer.style.height = \"100vh\";");
+                System.IO.File.WriteAllText(htmlPath, html);
+            }
+            Debug.Log("[WebOptimizer] Applied mobile viewport, touch-action:none CSS, and DPR cap to Builds/WebGL.");
         }
     }
 }

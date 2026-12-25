@@ -54,24 +54,40 @@ namespace BharatDrive.Gameplay
 
                 if (lm.kind == "fuel" && d < 20f)
                 {
-                    ActivePrompt = "Press [F] to Refuel & Service (Rs. 250)";
+                    ActivePrompt = "Refuel & Service (Rs. 250) [F]";
                     if (kb != null && kb.fKey.wasPressedThisFrame)
-                    {
-                        if (gm.SpendRupees(250))
-                        {
-                            gm.ActiveVehicle.RepairAndRefuel();
-                            gm.ShowToast("Refueled & Serviced! Safe travels.");
-                        }
-                        else gm.ShowToast("Need Rs. 250 for service.");
-                    }
+                        TriggerFuelService(gm);
                 }
                 else if (lm.kind == "garage" && d < 20f)
                 {
-                    ActivePrompt = "Press [F] to Enter Jaipur Motors Garage";
+                    ActivePrompt = "Enter Jaipur Motors Garage [F]";
                     if (kb != null && kb.fKey.wasPressedThisFrame)
                         gm.SetFlowState(GameFlowState.Garage);
                 }
             }
+        }
+
+        public void TriggerInteract()
+        {
+            var gm = GameManager.Instance;
+            if (gm == null || gm.ActiveVehicle == null || gm.FlowState != GameFlowState.Playing) return;
+            Vector3 p = gm.ActiveVehicle.transform.position;
+            foreach (var lm in World.RoadNetwork.Landmarks)
+            {
+                float d = Vector2.Distance(new Vector2(p.x, p.z), new Vector2(lm.position.x, lm.position.z));
+                if (lm.kind == "fuel" && d < 20f) { TriggerFuelService(gm); return; }
+                if (lm.kind == "garage" && d < 20f) { gm.SetFlowState(GameFlowState.Garage); return; }
+            }
+        }
+
+        private static void TriggerFuelService(GameManager gm)
+        {
+            if (gm.SpendRupees(250))
+            {
+                gm.ActiveVehicle.RepairAndRefuel();
+                gm.ShowToast("Refueled & Serviced! Safe travels.");
+            }
+            else gm.ShowToast("Need Rs. 250 for service.");
         }
     }
 }

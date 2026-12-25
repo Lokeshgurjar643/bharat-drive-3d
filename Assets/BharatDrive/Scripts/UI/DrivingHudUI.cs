@@ -1,3 +1,6 @@
+using System;
+using System.Runtime.InteropServices;
+using BharatDrive.Audio;
 using BharatDrive.Core;
 using BharatDrive.Gameplay;
 using BharatDrive.Vehicle;
@@ -26,15 +29,21 @@ namespace BharatDrive.UI
 
         private Canvas _canvas;
         private Font _font;
-        private Text _speedNumText, _gearBadgeText, _missionTitleText, _missionSubText, _toastText, _promptText, _telemetryText, _districtPillText;
-        private GameObject _hudPanel, _pausePanel, _garagePanel, _mapPanel;
+        private Text _speedNumText, _gearBadgeText, _missionTitleText, _missionSubText, _toastText, _promptText, _telemetryText, _districtPillText, _touchToggleText;
+        private GameObject _hudPanel, _pausePanel, _garagePanel, _mapPanel, _hintPanel, _touchPanel, _touchInteractBtn;
         private RawImage _minimapImg, _fullMapImg;
         private Texture2D _mapTex;
-        private RectTransform _playerDotMini, _playerDotFull, _rpmNeedle;
+        private RectTransform _playerDotMini, _playerDotFull, _rpmNeedle, _radarBezelRt, _pillRt, _tachRt, _fuelBgRt, _fuelTagRt, _hlBadgeRt;
         private Image _fuelFillBar, _headlightIcon;
         private float _toastTimer, _fpsAccum, _fpsTimer;
         private int _fpsFrames, _garageIndex, _qualityPreset = 2, _currentFps = 60;
         private Text _garageLabel;
+        private bool _touchMode, _touchLeft, _touchRight, _touchGas, _touchBrake, _touchHandbrake;
+
+#if UNITY_WEBGL && !UNITY_EDITOR
+        [DllImport("__Internal")]
+        private static extern int BD_IsMobileTouchBrowser();
+#endif
 
         private Sprite _circleSprite, _pillSprite, _tachDialSprite, _needleSprite, _arrowSprite;
 
@@ -63,14 +72,17 @@ namespace BharatDrive.UI
             var scaler = cGo.AddComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1280, 720);
+            scaler.matchWidthOrHeight = 0.5f;
             cGo.AddComponent<GraphicRaycaster>();
 
             _mapTex = GenerateWorldMapTexture(512);
+            _touchMode = DetectTouchDevice();
 
             BuildHudPanel();
             BuildPausePanel();
             BuildGaragePanel();
             BuildFullMapPanel();
+            ApplyTouchLayout();
 
             if (GameManager.Instance != null)
             {
@@ -271,17 +283,18 @@ namespace BharatDrive.UI
             var teleBar = MakePanel(_hudPanel.transform, "TelemetryStrip", new Vector2(0.66f, 0.938f), new Vector2(0.985f, 0.982f), new Color32(7, 7, 8, 236));
             _telemetryText = MakeText(teleBar.transform, "TeleTxt", "60 FPS | WebGL | DAYLIGHT | BHARAT DRIVE 3D", 11, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, new Color32(228, 232, 238, 255));
 
-            var btnStrip = MakePanel(_hudPanel.transform, "ActionStrip", new Vector2(0.66f, 0.878f), new Vector2(0.985f, 0.930f), Color.clear);
-            MakeGlassButton(btnStrip.transform, "Garage", new Vector2(0.00f, 0f), new Vector2(0.19f, 1f), () => GameManager.Instance?.SetFlowState(GameFlowState.Garage));
-            MakeGlassButton(btnStrip.transform, "Map [M]", new Vector2(0.20f, 0f), new Vector2(0.39f, 1f), ToggleFullMap);
-            MakeGlassButton(btnStrip.transform, "Weather", new Vector2(0.40f, 0f), new Vector2(0.59f, 1f), CycleWeather);
-            MakeGlassButton(btnStrip.transform, "Time", new Vector2(0.60f, 0f), new Vector2(0.79f, 1f), CycleTime);
-            MakeGlassButton(btnStrip.transform, "Pause", new Vector2(0.80f, 0f), new Vector2(1.00f, 1f), () => GameManager.Instance?.SetFlowState(GameFlowState.Paused));
+            var btnStrip = MakePanel(_hudPanel.transform, "ActionStrip", new Vector2(0.58f, 0.878f), new Vector2(0.985f, 0.930f), Color.clear);
+            MakeGlassButton(btnStrip.transform, "Garage", new Vector2(0.00f, 0f), new Vector2(0.155f, 1f), () => GameManager.Instance?.SetFlowState(GameFlowState.Garage));
+            MakeGlassButton(btnStrip.transform, "Map", new Vector2(0.165f, 0f), new Vector2(0.32f, 1f), ToggleFullMap);
+            MakeGlassButton(btnStrip.transform, "Weather", new Vector2(0.33f, 0f), new Vector2(0.495f, 1f), CycleWeather);
+            MakeGlassButton(btnStrip.transform, "Time", new Vector2(0.505f, 0f), new Vector2(0.66f, 1f), CycleTime);
+            _touchToggleText = MakeGlassButtonWithLabel(btnStrip.transform, "Touch", new Vector2(0.67f, 0f), new Vector2(0.835f, 1f), ToggleTouchControls);
+            MakeGlassButton(btnStrip.transform, "Pause", new Vector2(0.845f, 0f), new Vector2(1.00f, 1f), () => GameManager.Instance?.SetFlowState(GameFlowState.Paused));
 
             // 3. BOTTOM-LEFT: Circular Masked GPS Minimap + District Pill underneath
             var radarBezel = new GameObject("CircularRadarBezel", typeof(RectTransform), typeof(Image));
             radarBezel.transform.SetParent(_hudPanel.transform, false);
-            var rbRt = radarBezel.GetComponent<RectTransform>();
+            var rbRt = _radarBezelRt = radarBezel.GetComponent<RectTransform>();
             rbRt.anchorMin = new Vector2(0.018f, 0.075f);
             rbRt.anchorMax = new Vector2(0.018f, 0.075f);
             rbRt.pivot = new Vector2(0f, 0f);
@@ -318,7 +331,7 @@ namespace BharatDrive.UI
 
             var pillGo = new GameObject("DistrictPill", typeof(RectTransform), typeof(Image));
             pillGo.transform.SetParent(_hudPanel.transform, false);
-            var pillRt = pillGo.GetComponent<RectTransform>();
+            var pillRt = _pillRt = pillGo.GetComponent<RectTransform>();
             pillRt.anchorMin = new Vector2(0.014f, 0.022f); pillRt.anchorMax = new Vector2(0.014f, 0.022f);
             pillRt.pivot = new Vector2(0f, 0f); pillRt.sizeDelta = new Vector2(204f, 24f);
             var pImg = pillGo.GetComponent<Image>();
@@ -329,7 +342,7 @@ namespace BharatDrive.UI
             // 4. BOTTOM-RIGHT: Circular Dark-Glass Tachometer & Speedometer
             var tachGo = new GameObject("TachometerDial", typeof(RectTransform), typeof(Image));
             tachGo.transform.SetParent(_hudPanel.transform, false);
-            var tachRt = tachGo.GetComponent<RectTransform>();
+            var tachRt = _tachRt = tachGo.GetComponent<RectTransform>();
             tachRt.anchorMin = new Vector2(0.982f, 0.028f);
             tachRt.anchorMax = new Vector2(0.982f, 0.028f);
             tachRt.pivot = new Vector2(1f, 0f);
@@ -353,20 +366,26 @@ namespace BharatDrive.UI
 
             // Sleek micro Fuel Gauge & Headlight Indicator cleanly framed left of Tachometer
             var fuelBg = MakePanel(_hudPanel.transform, "FuelBarBg", new Vector2(0.844f, 0.045f), new Vector2(0.850f, 0.145f), new Color32(26, 28, 32, 215));
+            _fuelBgRt = fuelBg.GetComponent<RectTransform>();
             var fuelFill = MakePanel(fuelBg.transform, "FuelFill", Vector2.zero, new Vector2(1f, 1f), new Color32(240, 186, 40, 240));
             _fuelFillBar = fuelFill.GetComponent<Image>();
-            MakeText(_hudPanel.transform, "FuelTag", "F", 10, TextAnchor.MiddleCenter, new Vector2(0.828f, 0.088f), new Vector2(0.842f, 0.118f), new Color32(230, 234, 238, 220)).fontStyle = FontStyle.Bold;
+            var fuelTag = MakeText(_hudPanel.transform, "FuelTag", "F", 10, TextAnchor.MiddleCenter, new Vector2(0.828f, 0.088f), new Vector2(0.842f, 0.118f), new Color32(230, 234, 238, 220));
+            fuelTag.fontStyle = FontStyle.Bold;
+            _fuelTagRt = fuelTag.GetComponent<RectTransform>();
 
             var hlBadge = MakePanel(_hudPanel.transform, "HeadlightBadge", new Vector2(0.818f, 0.042f), new Vector2(0.838f, 0.072f), new Color32(26, 28, 32, 215));
+            _hlBadgeRt = hlBadge.GetComponent<RectTransform>();
             _headlightIcon = hlBadge.GetComponent<Image>();
             MakeText(hlBadge.transform, "HlTxt", "L", 10, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, Color.white).fontStyle = FontStyle.Bold;
 
             // Subtle compact toast & interaction prompts
             _toastText = MakeText(_hudPanel.transform, "Toast", "", 15, TextAnchor.MiddleCenter, new Vector2(0.28f, 0.78f), new Vector2(0.72f, 0.84f), new Color(0.5f, 0.98f, 0.72f));
-            _promptText = MakeText(_hudPanel.transform, "Prompt", "", 15, TextAnchor.MiddleCenter, new Vector2(0.28f, 0.14f), new Vector2(0.72f, 0.21f), new Color(1f, 0.92f, 0.45f));
+            _promptText = MakeText(_hudPanel.transform, "Prompt", "", 15, TextAnchor.MiddleCenter, new Vector2(0.25f, 0.21f), new Vector2(0.75f, 0.28f), new Color(1f, 0.92f, 0.45f));
 
-            var hint = MakePanel(_hudPanel.transform, "Hint", new Vector2(0.28f, 0.018f), new Vector2(0.72f, 0.056f), new Color32(20, 22, 26, 175));
-            MakeText(hint.transform, "HintTxt", "WASD Drive | Space Brake | C Cam | M Map | H Horn | L Lights | F Interact | R Reset", 11, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, new Color32(220, 224, 230, 255));
+            _hintPanel = MakePanel(_hudPanel.transform, "Hint", new Vector2(0.28f, 0.018f), new Vector2(0.72f, 0.056f), new Color32(20, 22, 26, 175));
+            MakeText(_hintPanel.transform, "HintTxt", "WASD Drive | Space Brake | C Cam | M Map | H Horn | L Lights | F Interact | R Reset", 11, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, new Color32(220, 224, 230, 255));
+
+            BuildTouchControlsOverlay();
         }
 
         private void BuildFullMapPanel()
@@ -623,7 +642,159 @@ namespace BharatDrive.UI
                 UpdateMapDot(_playerDotFull, p);
             }
 
-            if (_promptText != null) _promptText.text = interactor?.ActivePrompt ?? "";
+            string prompt = interactor?.ActivePrompt ?? "";
+            if (_promptText != null) _promptText.text = prompt;
+            if (_touchInteractBtn != null)
+                _touchInteractBtn.SetActive(_touchMode && !string.IsNullOrEmpty(prompt));
+
+            if (v != null)
+            {
+                bool playing = GameManager.Instance == null || GameManager.Instance.FlowState == GameFlowState.Playing;
+                if (!playing || !_touchMode)
+                {
+                    _touchLeft = _touchRight = _touchGas = _touchBrake = _touchHandbrake = false;
+                }
+                v.TouchThrottle = (_touchGas ? 1f : 0f) - (_touchBrake ? 1f : 0f);
+                v.TouchSteer = (_touchRight ? 1f : 0f) - (_touchLeft ? 1f : 0f);
+                v.TouchHandbrake = _touchHandbrake;
+            }
+        }
+
+        private bool DetectTouchDevice()
+        {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            try { if (BD_IsMobileTouchBrowser() == 1) return true; } catch { }
+#endif
+            if (Application.isMobilePlatform || SystemInfo.deviceType == DeviceType.Handheld) return true;
+            if (Touchscreen.current != null && Input.touchSupported && Screen.width <= 1366) return true;
+            return false;
+        }
+
+        private void ToggleTouchControls()
+        {
+            _touchMode = !_touchMode;
+            ApplyTouchLayout();
+            ShowToast(_touchMode ? "Touch Controls: ON" : "Touch Controls: OFF");
+        }
+
+        private void ApplyTouchLayout()
+        {
+            if (_touchToggleText != null)
+                _touchToggleText.text = _touchMode ? "Touch*" : "Touch";
+            if (_hintPanel != null)
+                _hintPanel.SetActive(!_touchMode);
+            if (_touchPanel != null)
+                _touchPanel.SetActive(_touchMode);
+
+            if (_touchMode)
+            {
+                if (_radarBezelRt != null)
+                {
+                    _radarBezelRt.anchorMin = _radarBezelRt.anchorMax = new Vector2(0.018f, 0.285f);
+                    _radarBezelRt.sizeDelta = new Vector2(122f, 122f);
+                }
+                if (_pillRt != null)
+                {
+                    _pillRt.anchorMin = _pillRt.anchorMax = new Vector2(0.014f, 0.235f);
+                    _pillRt.sizeDelta = new Vector2(168f, 22f);
+                }
+                if (_tachRt != null)
+                {
+                    _tachRt.anchorMin = _tachRt.anchorMax = new Vector2(0.982f, 0.320f);
+                    _tachRt.sizeDelta = new Vector2(126f, 126f);
+                }
+                if (_fuelBgRt != null) { _fuelBgRt.anchorMin = new Vector2(0.868f, 0.335f); _fuelBgRt.anchorMax = new Vector2(0.874f, 0.425f); }
+                if (_fuelTagRt != null) { _fuelTagRt.anchorMin = new Vector2(0.850f, 0.370f); _fuelTagRt.anchorMax = new Vector2(0.866f, 0.400f); }
+                if (_hlBadgeRt != null) { _hlBadgeRt.anchorMin = new Vector2(0.840f, 0.335f); _hlBadgeRt.anchorMax = new Vector2(0.862f, 0.365f); }
+            }
+            else
+            {
+                if (_radarBezelRt != null)
+                {
+                    _radarBezelRt.anchorMin = _radarBezelRt.anchorMax = new Vector2(0.018f, 0.075f);
+                    _radarBezelRt.sizeDelta = new Vector2(158f, 158f);
+                }
+                if (_pillRt != null)
+                {
+                    _pillRt.anchorMin = _pillRt.anchorMax = new Vector2(0.014f, 0.022f);
+                    _pillRt.sizeDelta = new Vector2(204f, 24f);
+                }
+                if (_tachRt != null)
+                {
+                    _tachRt.anchorMin = _tachRt.anchorMax = new Vector2(0.982f, 0.028f);
+                    _tachRt.sizeDelta = new Vector2(164f, 164f);
+                }
+                if (_fuelBgRt != null) { _fuelBgRt.anchorMin = new Vector2(0.844f, 0.045f); _fuelBgRt.anchorMax = new Vector2(0.850f, 0.145f); }
+                if (_fuelTagRt != null) { _fuelTagRt.anchorMin = new Vector2(0.828f, 0.088f); _fuelTagRt.anchorMax = new Vector2(0.842f, 0.118f); }
+                if (_hlBadgeRt != null) { _hlBadgeRt.anchorMin = new Vector2(0.818f, 0.042f); _hlBadgeRt.anchorMax = new Vector2(0.838f, 0.072f); }
+            }
+        }
+
+        private void BuildTouchControlsOverlay()
+        {
+            _touchPanel = MakePanel(_hudPanel.transform, "TouchControls", Vector2.zero, Vector2.one, Color.clear);
+
+            // Multi-touch Left/Right Steering Pads (Bottom-Left)
+            MakeTouchHoldButton(_touchPanel.transform, "TouchSteerLeft", "<", new Vector2(0.018f, 0.032f), new Vector2(0.115f, 0.215f),
+                new Color32(14, 15, 18, 224), new Color32(236, 178, 30, 240), 28, held => _touchLeft = held);
+            MakeTouchHoldButton(_touchPanel.transform, "TouchSteerRight", ">", new Vector2(0.128f, 0.032f), new Vector2(0.225f, 0.215f),
+                new Color32(14, 15, 18, 224), new Color32(236, 178, 30, 240), 28, held => _touchRight = held);
+
+            // Multi-touch Brake/Reverse & Gas Pedals + Handbrake (Bottom-Right)
+            MakeTouchHoldButton(_touchPanel.transform, "TouchBrake", "BRK\nREV", new Vector2(0.755f, 0.032f), new Vector2(0.855f, 0.210f),
+                new Color32(48, 16, 18, 228), new Color32(220, 42, 42, 245), 14, held => _touchBrake = held);
+            MakeTouchHoldButton(_touchPanel.transform, "TouchGas", "GAS", new Vector2(0.870f, 0.032f), new Vector2(0.980f, 0.265f),
+                new Color32(16, 46, 26, 232), new Color32(34, 197, 94, 245), 18, held => _touchGas = held);
+            MakeTouchHoldButton(_touchPanel.transform, "TouchHandbrake", "P BRAKE", new Vector2(0.755f, 0.224f), new Vector2(0.855f, 0.296f),
+                new Color32(22, 22, 26, 225), new Color32(245, 158, 11, 240), 11, held => _touchHandbrake = held);
+
+            // Bottom-Center Mobile Utility Buttons (Camera, Horn, Lights, Reset)
+            MakeGlassButton(_touchPanel.transform, "CAM", new Vector2(0.305f, 0.028f), new Vector2(0.395f, 0.102f), () => cameraRig?.CycleCamera());
+            MakeGlassButton(_touchPanel.transform, "HORN", new Vector2(0.405f, 0.028f), new Vector2(0.495f, 0.102f), () => GameAudioManager.Instance?.PlayHorn());
+            MakeGlassButton(_touchPanel.transform, "LIGHTS", new Vector2(0.505f, 0.028f), new Vector2(0.595f, 0.102f), () => GameManager.Instance?.ActiveVehicle?.ToggleHeadlights());
+            MakeGlassButton(_touchPanel.transform, "RESET", new Vector2(0.605f, 0.028f), new Vector2(0.695f, 0.102f), () => GameManager.Instance?.ActiveVehicle?.ResetToSafeRoad());
+
+            // Contextual Interact button shown only near Fuel Pumps / Garage
+            var interGo = MakePanel(_touchPanel.transform, "TouchInteract", new Vector2(0.38f, 0.118f), new Vector2(0.62f, 0.190f), new Color32(217, 119, 6, 238));
+            var interBtn = interGo.AddComponent<Button>();
+            interBtn.onClick.AddListener(() => interactor?.TriggerInteract());
+            MakeText(interGo.transform, "InterLbl", "TAP TO INTERACT", 13, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, Color.white).fontStyle = FontStyle.Bold;
+            _touchInteractBtn = interGo;
+            _touchInteractBtn.SetActive(false);
+        }
+
+        private void MakeTouchHoldButton(Transform parent, string name, string label, Vector2 min, Vector2 max, Color32 idleBg, Color32 pressedBg, int fontSize, Action<bool> onHoldChanged)
+        {
+            var go = MakePanel(parent, name, min, max, idleBg);
+            var img = go.GetComponent<Image>();
+            var txt = MakeText(go.transform, "Lbl", label, fontSize, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, Color.white);
+            txt.fontStyle = FontStyle.Bold;
+
+            var trig = go.AddComponent<EventTrigger>();
+            void Add(EventTriggerType t, UnityEngine.Events.UnityAction<BaseEventData> cb)
+            {
+                var entry = new EventTrigger.Entry { eventID = t };
+                entry.callback.AddListener(cb);
+                trig.triggers.Add(entry);
+            }
+            Add(EventTriggerType.PointerDown, _ => { img.color = pressedBg; onHoldChanged(true); });
+            Add(EventTriggerType.PointerUp, _ => { img.color = idleBg; onHoldChanged(false); });
+            Add(EventTriggerType.PointerExit, _ => { img.color = idleBg; onHoldChanged(false); });
+            Add(EventTriggerType.Cancel, _ => { img.color = idleBg; onHoldChanged(false); });
+        }
+
+        private Text MakeGlassButtonWithLabel(Transform parent, string label, Vector2 min, Vector2 max, UnityEngine.Events.UnityAction onClick)
+        {
+            var go = MakePanel(parent, $"Btn_{label}", min, max, new Color32(8, 8, 9, 238));
+            var btn = go.AddComponent<Button>();
+            var cb = btn.colors;
+            cb.highlightedColor = new Color32(236, 178, 30, 120);
+            cb.pressedColor = new Color32(236, 178, 30, 185);
+            btn.colors = cb;
+            btn.onClick.AddListener(onClick);
+            var txt = MakeText(go.transform, "Lbl", label, 11, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, new Color32(242, 244, 248, 255));
+            txt.fontStyle = FontStyle.Bold;
+            return txt;
         }
 
         private static void UpdateMapDot(RectTransform dot, Vector3 worldPos)

@@ -30,12 +30,17 @@ namespace BharatDrive.CameraRig
             }
         }
 
+        public void CycleCamera()
+        {
+            viewMode = (CameraViewMode)(((int)viewMode + 1) % 5);
+        }
+
         private void Update()
         {
             var kb = Keyboard.current;
             if (kb != null && kb.cKey.wasPressedThisFrame)
             {
-                viewMode = (CameraViewMode)(((int)viewMode + 1) % 5);
+                CycleCamera();
             }
         }
 
